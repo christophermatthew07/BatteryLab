@@ -215,6 +215,88 @@ def calculate_ocv_soc_points(rest_rows, pulse_results):
     return results
 
 
+def calculate_effective_step_resistance(discharge_rows, rest_rows):
+    """Estimate effective resistance from discharge pulse measurements."""
+
+    rest_groups = defaultdict(list)
+
+    for row in rest_rows:
+        key = (
+            int(row["cycle_index"]),
+            int(row["step_index"])
+        )
+        rest_groups[key].append(row)
+
+    results = []
+
+    for cycle in range(1, 11):
+
+        pulse = [
+            row for row in discharge_rows
+            if int(row["cycle_index"]) == cycle
+        ]
+
+        if cycle == 1:
+            previous_rest_key = (1, 4)
+        else:
+            previous_rest_key = (cycle - 1, 6)
+
+        previous_rest = rest_groups.get(previous_rest_key)
+
+        if not pulse or not previous_rest:
+            raise ValueError(f"Missing measurements for cycle {cycle}.")
+
+        pulse.sort(key=lambda row: float(row["step_time_s"]))
+        previous_rest.sort(
+            key=lambda row: float(row["step_time_s"])
+        )
+
+        # Use the final 300 seconds of the resting period.
+        rest_end = max(
+            float(row["step_time_s"])
+            for row in previous_rest
+        )
+
+        rest_tail = [
+            row for row in previous_rest
+            if float(row["step_time_s"]) >= rest_end - 300
+        ]
+
+        rest_voltage = sum(
+            float(row["voltage_v"]) for row in rest_tail
+        ) / len(rest_tail)
+
+        rest_current = sum(
+            float(row["current_a"]) for row in rest_tail
+        ) / len(rest_tail)
+
+        first_pulse = pulse[0]
+
+        pulse_voltage = float(first_pulse["voltage_v"])
+        pulse_current = float(first_pulse["current_a"])
+
+        delta_voltage = abs(rest_voltage - pulse_voltage)
+        delta_current = abs(pulse_current - rest_current)
+
+        if delta_current <= 0:
+            raise ValueError("Invalid current step.")
+
+        resistance = delta_voltage / delta_current
+
+        results.append({
+            "cycle_index": cycle,
+            "rest_voltage_v": rest_voltage,
+            "pulse_voltage_v": pulse_voltage,
+            "delta_current_a": delta_current,
+            "delta_voltage_v": delta_voltage,
+            "sample_time_s": float(first_pulse["step_time_s"]),
+            "effective_resistance_ohm": resistance
+        })
+
+    return results
+
+
+
 def save_csv(file_path, rows):
     """Save processed measurements to CSV."""
 
@@ -323,6 +405,34 @@ def main():
         row["calce_reference_increment_ah"]
         for row in pulse_results
     )
+    resistance_results = calculate_effective_step_resistance(
+        discharge_rows,
+        rest_rows
+    )
+
+    resistance_output = (
+        OUTPUT_DIR / "effective_step_resistance_25c.csv"
+    )
+
+    save_csv(resistance_output, resistance_results)
+
+    resistance_values = sorted(
+        row["effective_resistance_ohm"]
+        for row in resistance_results
+    )
+
+    middle = len(resistance_values) // 2
+
+    effective_resistance = (
+        resistance_values[middle]
+        if len(resistance_values) % 2
+        else (
+            resistance_values[middle - 1]
+            + resistance_values[middle]
+        ) / 2  
+    )
+
+    print(f"Effective resistance: {effective_resistance:.6f} Ohm")
 
     difference = total_capacity - reference_capacity
 
