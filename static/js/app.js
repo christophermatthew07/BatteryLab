@@ -9,6 +9,7 @@ const statusText = document.getElementById("status");
 const statusIndicator = document.getElementById("status-indicator");
 
 const charts = {};
+let lastResults = null;
 
 
 function setStatus(message, state = "ready") {
@@ -321,6 +322,10 @@ async function runSimulation(event) {
         }
 
         updateDashboard(results);
+        lastResults = results;
+
+        document.getElementById("export-csv").disabled = false;
+        document.getElementById("export-json").disabled = false;
 
         setStatus("Simulation completed");
 
@@ -340,7 +345,157 @@ async function runSimulation(event) {
 
 }
 
+async function downloadSimulation(format) {
+
+    if (!lastResults) {
+        return;
+    }
+
+    const response = await fetch(`/api/export/${format}`, {
+
+        method: "POST",
+
+        headers: {
+            "Content-Type": "application/json"
+        },
+
+        body: JSON.stringify(lastResults)
+
+    });
+
+    if (!response.ok) {
+
+        const error = await response.json().catch(() => ({}));
+
+        throw new Error(
+            error.error || "Export failed."
+        );
+
+    }
+
+    const blob = await response.blob();
+
+    const url = window.URL.createObjectURL(blob);
+
+    const link = document.createElement("a");
+
+    link.href = url;
+
+    link.download = format === "csv"
+        ? "BatteryLab_simulation.csv"
+        : "BatteryLab_simulation.json";
+
+    document.body.appendChild(link);
+
+    link.click();
+
+    link.remove();
+
+    window.setTimeout(
+        () => window.URL.revokeObjectURL(url),
+        1000
+    );
+
+}
+
+
+async function loadValidation() {
+
+    const state = document.getElementById("validation-state");
+
+    const table = document.getElementById("validation-rows");
+
+    try {
+
+        const response = await fetch("/api/validation");
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || "Validation failed.");
+        }
+
+        table.replaceChildren();
+
+        for (const report of data.validation) {
+
+            const values = [
+
+                report.test_name,
+
+                `${formatNumber(report.initial_soc_fraction * 100, 2)} %`,
+
+                report.samples_compared.toLocaleString(),
+
+                `${formatNumber(report.mean_absolute_error_v, 4)} V`,
+
+                `${formatNumber(report.root_mean_square_error_v, 4)} V`,
+
+                `${formatNumber(report.mean_error_v, 4)} V`,
+
+                `${formatNumber(report.p95_absolute_error_v, 4)} V`
+
+            ];
+
+            const row = document.createElement("tr");
+
+            for (const value of values) {
+
+                const cell = document.createElement("td");
+
+                cell.textContent = value;
+
+                row.appendChild(cell);
+
+            }
+
+            table.appendChild(row);
+
+        }
+
+        state.textContent =
+            `Model: ${data.model_source}. ` +
+            `Independent validation data: ${data.validation_source}, ` +
+            `${data.temperature_c} °C. ` +
+            "Charging and resting samples are excluded from voltage error metrics.";
+
+    } catch (error) {
+
+        state.textContent =
+            `Validation unavailable: ${error.message}`;
+
+    }
+
+}
+
+
+async function handleExport(format) {
+
+    try {
+
+        await downloadSimulation(format);
+
+        setStatus(`${format.toUpperCase()} export completed`);
+
+    } catch (error) {
+
+        setStatus(error.message, "error");
+
+    }
+
+}
 
 form.addEventListener("submit", runSimulation);
 
+document.getElementById("export-csv").addEventListener(
+    "click",
+    () => handleExport("csv")
+);
+
+document.getElementById("export-json").addEventListener(
+    "click",
+    () => handleExport("json")
+);
+
 loadDefaults();
+loadValidation();

@@ -5,8 +5,15 @@ import pytest
 from batterylab.analysis import (
     calculate_power_series,
     calculate_energy_series,
-    analyze_simulation
+    analyze_simulation,
+    validate_dst_voltage_model
 )
+
+from batterylab.export import (
+    simulation_to_csv,
+    simulation_to_json
+)
+
 from batterylab.simulation import simulate_discharge
 
 
@@ -153,4 +160,86 @@ def test_runtime_not_estimated_for_variable_current():
     result = analyze_simulation(simulation, capacity_ah=2.0)
 
     assert result["summary"]["ideal_remaining_runtime_to_zero_soc_h"] is None
+
+
+def test_simulation_csv_export():
+
+    import csv
+    import io
+
+    simulation = {
+        "time_s": [0, 1],
+        "current_a": [1.0, 1.0],
+        "soc_fraction": [1.0, 0.99],
+        "terminal_voltage_v": [4.0, 3.9],
+        "discharged_capacity_ah": [0.0, 1 / 3600],
+        "power_w": [4.0, 3.9],
+        "energy_wh": [0.0, 4 / 3600],
+        "summary": {"stop_reason": "duration_reached"}
+    }
+
+    output = simulation_to_csv(simulation)
+
+    rows = list(csv.reader(io.StringIO(output)))
+
+    assert rows[0][0] == "time_s"
+    assert rows[0][3] == "soc_percent"
+    assert len(rows) == 3
+
+
+def test_simulation_json_export():
+
+    import json
+
+    simulation = {
+        "time_s": [0, 1],
+        "current_a": [1.0, 1.0],
+        "soc_fraction": [1.0, 0.99],
+        "terminal_voltage_v": [4.0, 3.9],
+        "discharged_capacity_ah": [0.0, 1 / 3600],
+        "power_w": [4.0, 3.9],
+        "energy_wh": [0.0, 4 / 3600],
+        "summary": {"stop_reason": "duration_reached"}
+    }
+
+    output = simulation_to_json(simulation)
+
+    data = json.loads(output)
+
+    assert data["summary"]["stop_reason"] == "duration_reached"
+    assert data["time_s"] == [0, 1]
+
+
+def test_validate_dst_voltage_model(tmp_path):
+
+    data_file = tmp_path / "test_dst.csv"
+
+    data_file.write_text(
+        "test_name,test_time_s,step_index,current_a,voltage_v,"
+        "charge_capacity_ah,discharge_capacity_ah\n"
+        "TEST_50SOC,0,6,0,3.75,0,0.5\n"
+        "TEST_50SOC,300,6,0,3.75,0,0.5\n"
+        "TEST_50SOC,301,7,0,3.75,0,0.5\n"
+        "TEST_50SOC,302,7,-1,3.649875,0,0.5002777777777778\n",
+        encoding="utf-8"
+    )
+
+    ocv_points = [
+        {"soc_fraction": 0.0, "ocv_mean_v": 3.3},
+        {"soc_fraction": 1.0, "ocv_mean_v": 4.2}
+    ]
+
+    result = validate_dst_voltage_model(
+        data_file=data_file,
+        capacity_ah=2.0,
+        ocv_points=ocv_points,
+        effective_resistance_ohm=0.1
+    )
+
+    summary = result["summary"]
+
+    assert summary["test_name"] == "TEST_50SOC"
+    assert summary["initial_soc_fraction"] == pytest.approx(0.5)
+    assert summary["samples_compared"] == 1
+    assert summary["mean_absolute_error_v"] < 0.001
 

@@ -311,3 +311,93 @@ button:disabled {
     }
 
 }
+
+.result-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 9px;
+}
+
+.export-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.export-actions button {
+    width: auto;
+    margin: 0;
+    padding: 8px 12px;
+    font-size: 12px;
+    background: #475569;
+}
+
+.export-actions button:hover {
+    background: #334155;
+}
+
+.export-actions button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.validation-section {
+    margin-top: 20px;
+}
+
+.validation-description {
+    color: #64748b;
+    font-size: 12px;
+    line-height: 1.6;
+    margin-top: 10px;
+}
+
+.validation-state {
+    color: #64748b;
+    font-size: 12px;
+    line-height: 1.6;
+    margin: 12px 0;
+}
+
+.validation-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.validation-table {
+    width: 100%;
+    min-width: 700px;
+    border-collapse: collapse;
+    font-size: 12px;
+    text-align: left;
+}
+
+.validation-table th,
+.validation-table td {
+    padding: 12px 10px;
+    border-bottom: 1px solid #e5eaf0;
+    white-space: nowrap;
+}
+
+.validation-table th {
+    color: #64748b;
+    font-weight: 600;
+    background: #f8fafc;
+}
+
+.validation-table td {
+    color: #334155;
+}
+
+@media (max-width: 700px) {
+
+    .result-actions {
+        align-items: flex-start;
+    }
+
+    .section-heading {
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+}

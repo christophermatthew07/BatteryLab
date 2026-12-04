@@ -2,7 +2,6 @@
 import math
 from pathlib import Path
 
-from flask import Flask, jsonify, render_template, request
 
 from batterylab.battery import (
     load_battery_config,
@@ -12,6 +11,21 @@ from batterylab.battery import (
 )
 from batterylab.simulation import simulate_discharge
 
+from flask import (
+    Flask,
+    Response,
+    jsonify,
+    render_template,
+    request
+)
+
+from batterylab.analysis import validate_dst_voltage_model
+
+from batterylab.export import (
+    simulation_to_csv,
+    simulation_to_json
+)
+
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 
@@ -20,6 +34,15 @@ OCV_PATH = ROOT_DIR / "data" / "processed" / "ocv_soc_25c.csv"
 RESISTANCE_PATH = (
     ROOT_DIR / "data" / "processed"
     / "effective_step_resistance_25c.csv"
+)
+DST_50_PATH = (
+    ROOT_DIR / "data" / "raw" / "calce"
+    / "dst_sp20_2_50soc_validation_raw.csv"
+)
+
+DST_80_PATH = (
+    ROOT_DIR / "data" / "raw" / "calce"
+    / "dst_sp20_2_80soc_validation_raw.csv"
 )
 
 MAX_SIMULATION_STEPS = 1_000_000
@@ -197,5 +220,84 @@ def create_app():
             return jsonify({
                 "error": f"Required model data could not be loaded: {error}"
             }), 500
+
+    @app.get("/api/validation")
+    def get_validation():
+
+        try:
+            config = load_battery_config(CONFIG_PATH)
+
+            capacity = config["model_parameters"]["capacity_ah"]
+
+            ocv_points = load_ocv_curve(OCV_PATH)
+
+            resistance = load_effective_resistance(
+                RESISTANCE_PATH
+            )
+
+            reports = []
+
+            for data_file in (DST_50_PATH, DST_80_PATH):
+
+                result = validate_dst_voltage_model(
+                    data_file=data_file,
+                    capacity_ah=capacity,
+                    ocv_points=ocv_points,
+                    effective_resistance_ohm=resistance
+                )
+
+                reports.append(result["summary"])
+
+            return jsonify({
+                "model_source": "CALCE SP20-3",
+                "validation_source": "CALCE SP20-2",
+                "temperature_c": 25,
+                "validation": reports
+            })
+
+        except (OSError, ValueError, TypeError, KeyError) as error:
+            return jsonify({"error": str(error)}), 500
+
+
+    @app.post("/api/export/csv")
+    def export_csv():
+
+        payload = request.get_json(silent=True)
+
+        try:
+            content = simulation_to_csv(payload)
+
+            return Response(
+                content,
+                mimetype="text/csv",
+                headers={
+                    "Content-Disposition":
+                    'attachment; filename="BatteryLab_simulation.csv"'
+                }
+            )
+
+        except (TypeError, ValueError, KeyError) as error:
+            return jsonify({"error": str(error)}), 400
+
+
+    @app.post("/api/export/json")
+    def export_json():
+
+        payload = request.get_json(silent=True)
+
+        try:
+            content = simulation_to_json(payload)
+
+            return Response(
+                content,
+                mimetype="application/json",
+                headers={
+                    "Content-Disposition":
+                    'attachment; filename="BatteryLab_simulation.json"'
+                }
+            )
+
+        except (TypeError, ValueError, KeyError) as error:
+            return jsonify({"error": str(error)}), 400
 
     return app

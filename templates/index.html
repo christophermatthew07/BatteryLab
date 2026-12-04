@@ -137,7 +137,21 @@
                         <h2>Results Dashboard</h2>
                     </div>
 
-                    <span id="run-state">No simulation yet</span>
+                    <div class="result-actions">
+
+                        <span id="run-state">No simulation yet</span>
+
+                            <div class="export-actions">
+                                    <button id="export-csv" type="button" disabled>
+                            Export CSV
+                        </button>
+
+                        <button id="export-json" type="button" disabled>
+                            Export JSON
+                        </button>
+                    </div>
+
+</div>
                 </div>
 
                 <section class="metrics-grid">
@@ -211,6 +225,47 @@
                             <h3>Electrical Power</h3>
                             <span>W</span>
                         </div>
+                        <section class="simulation-summary validation-section">
+
+    <h3>Model Validation — CALCE DST</h3>
+
+    <p class="validation-description">
+        The OCV and resistance model from SP20-3 is evaluated against
+        independent DST measurements from SP20-2 at 25°C.
+        Only discharge samples are included in voltage error calculations.
+    </p>
+
+    <p id="validation-state" class="validation-state">
+        Loading validation results...
+    </p>
+
+    <div class="validation-table-wrap">
+
+        <table class="validation-table">
+
+            <thead>
+                <tr>
+                    <th>DST Profile</th>
+                    <th>Initial SoC</th>
+                    <th>Samples</th>
+                    <th>MAE</th>
+                    <th>RMSE</th>
+                    <th>Bias</th>
+                    <th>95th Percentile</th>
+                </tr>
+            </thead>
+
+            <tbody id="validation-rows">
+                <tr>
+                    <td colspan="7">Loading...</td>
+                </tr>
+            </tbody>
+
+        </table>
+
+    </div>
+
+</section>
                         <div class="chart-container">
                             <canvas id="power-chart"></canvas>
                         </div>
