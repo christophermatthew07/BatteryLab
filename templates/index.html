@@ -1,10 +1,12 @@
+
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>BatteryLab</title>
+    <title>BatteryLab | Simulation Workbench</title>
 
     <link
         rel="stylesheet"
@@ -14,16 +16,223 @@
 
 <body>
 
-    <main>
-        <h1>BatteryLab</h1>
+    <div class="dashboard">
 
-        <p>Battery Discharge Modelling & Simulation Workbench</p>
+        <header class="topbar">
 
-        <div class="status">
-            <span class="indicator"></span>
-            <span id="status">Application running</span>
+            <div>
+                <span class="eyebrow">ENGINEERING WORKBENCH</span>
+                <h1>BatteryLab</h1>
+                <p>Battery Discharge Modelling & Simulation</p>
+            </div>
+
+            <div class="status">
+                <span id="status-indicator" class="indicator"></span>
+                <span id="status">Loading model data...</span>
+            </div>
+
+        </header>
+
+        <div class="main-layout">
+
+            <aside class="panel input-panel">
+
+                <h2>Simulation Parameters</h2>
+                <p class="panel-description">
+                    Configure the battery discharge experiment.
+                </p>
+
+                <form id="simulation-form">
+
+                    <div class="form-group">
+                        <label for="capacity-ah">Battery Capacity (Ah)</label>
+                        <input
+                            id="capacity-ah"
+                            type="number"
+                            min="0.01"
+                            step="any"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="initial-soc">Initial SoC (%)</label>
+                        <input
+                            id="initial-soc"
+                            type="number"
+                            min="0.01"
+                            max="100"
+                            step="any"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="current-a">Discharge Current (A)</label>
+                        <input
+                            id="current-a"
+                            type="number"
+                            min="0"
+                            step="any"
+                            required
+                        >
+                        <small id="current-limit"></small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="duration-s">Duration (seconds)</label>
+                        <input
+                            id="duration-s"
+                            type="number"
+                            min="1"
+                            step="any"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="time-step">Time Step (seconds)</label>
+                        <input
+                            id="time-step"
+                            type="number"
+                            min="0.001"
+                            step="any"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="cutoff-voltage">Cutoff Voltage (V)</label>
+                        <input
+                            id="cutoff-voltage"
+                            type="number"
+                            min="0.1"
+                            step="any"
+                            required
+                        >
+                    </div>
+
+                    <button id="run-button" type="submit">
+                        Run Simulation
+                    </button>
+
+                </form>
+
+                <div class="model-information">
+                    <h3>Battery Model</h3>
+                    <p id="battery-model">Loading...</p>
+                    <p id="resistance-model"></p>
+                    <p class="model-note">
+                        Voltage model: OCV - I × R_eff
+                    </p>
+                </div>
+
+            </aside>
+
+            <main class="results-panel">
+
+                <div class="section-heading">
+                    <div>
+                        <span class="eyebrow">SIMULATION OUTPUT</span>
+                        <h2>Results Dashboard</h2>
+                    </div>
+
+                    <span id="run-state">No simulation yet</span>
+                </div>
+
+                <section class="metrics-grid">
+
+                    <div class="metric-card">
+                        <span>Final SoC</span>
+                        <strong id="metric-soc">—</strong>
+                    </div>
+
+                    <div class="metric-card">
+                        <span>Final Voltage</span>
+                        <strong id="metric-voltage">—</strong>
+                    </div>
+
+                    <div class="metric-card">
+                        <span>Discharged Capacity</span>
+                        <strong id="metric-capacity">—</strong>
+                    </div>
+
+                    <div class="metric-card">
+                        <span>Energy Delivered</span>
+                        <strong id="metric-energy">—</strong>
+                    </div>
+
+                    <div class="metric-card">
+                        <span>Average Power</span>
+                        <strong id="metric-average-power">—</strong>
+                    </div>
+
+                    <div class="metric-card">
+                        <span>Maximum Power</span>
+                        <strong id="metric-max-power">—</strong>
+                    </div>
+
+                </section>
+
+                <section class="chart-grid">
+
+                    <article class="chart-card">
+                        <div class="chart-heading">
+                            <h3>Terminal Voltage</h3>
+                            <span>V</span>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="voltage-chart"></canvas>
+                        </div>
+                    </article>
+
+                    <article class="chart-card">
+                        <div class="chart-heading">
+                            <h3>State of Charge</h3>
+                            <span>%</span>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="soc-chart"></canvas>
+                        </div>
+                    </article>
+
+                    <article class="chart-card">
+                        <div class="chart-heading">
+                            <h3>Discharge Current</h3>
+                            <span>A</span>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="current-chart"></canvas>
+                        </div>
+                    </article>
+
+                    <article class="chart-card">
+                        <div class="chart-heading">
+                            <h3>Electrical Power</h3>
+                            <span>W</span>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="power-chart"></canvas>
+                        </div>
+                    </article>
+
+                </section>
+
+                <section class="simulation-summary">
+                    <h3>Simulation Summary</h3>
+                    <p id="summary-text">
+                        Configure the parameters and run a simulation.
+                    </p>
+                    <p id="runtime-text"></p>
+                </section>
+
+            </main>
+
         </div>
-    </main>
+
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 
     <script src="{{ url_for('static', filename='js/app.js') }}"></script>
 
