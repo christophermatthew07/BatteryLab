@@ -1,6 +1,7 @@
 
 import math
 
+from batterylab.analysis import analyze_simulation
 from batterylab.battery import calculate_terminal_voltage
 from batterylab.profiles import (
     validate_load_profile,
@@ -125,12 +126,9 @@ def simulate_discharge(
         if math.isclose(time_s, duration_s, abs_tol=1e-9):
             time_s = float(duration_s)
 
-    results["summary"] = {
-        "final_soc": soc,
-        "final_voltage_v": voltage,
-        "discharged_capacity_ah": discharged_capacity,
-        "simulation_duration_s": time_s,
-        "stop_reason": stop_reason
-    }
+    results["stop_reason"] = stop_reason
 
-    return results
+    return analyze_simulation(
+    results=results,
+    capacity_ah=capacity_ah
+)
