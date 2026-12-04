@@ -1,0 +1,27 @@
+{
+    "battery": {
+        "manufacturer": "Samsung SDI",
+        "model": "INR18650-20R",
+        "chemistry": "Lithium-ion",
+        "nominal_voltage_v": 3.6,
+        "charge_voltage_limit_v": 4.2,
+        "discharge_cutoff_voltage_v": 2.5,
+        "max_continuous_discharge_current_a": 20.0
+    },
+    "model_parameters": {
+        "capacity_ah": 2.0,
+        "initial_soc": 1.0,
+        "dc_internal_resistance_ohm": null,
+        "ocv_curve": null
+    },
+    "simulation_defaults": {
+        "current_a": 0.4,
+        "duration_s": 3600,
+        "time_step_s": 1.0
+    },
+    "characterization": {
+        "status": "pending",
+        "temperature_c": 25,
+        "data_source": "CALCE"
+    }
+}
